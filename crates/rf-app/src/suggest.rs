@@ -552,7 +552,7 @@ pub fn strip(p: &Palette, busy: bool, cx: &mut App) -> Option<AnyElement> {
         file_manager: crate::DEFAULT_FM.load(Relaxed),
         admin: crate::admin_helper::ON.load(Relaxed),
         busy,
-        other_strip: crate::installer::star_due(s) || crate::installer::donate_due(s),
+        other_strip: crate::installer::star_due(s),
     };
     let tip = due(s, &facts)?;
     let (icon, text, yes) = tip.texts();
