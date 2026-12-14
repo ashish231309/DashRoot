@@ -21,7 +21,20 @@ jobs:
           # (only read: the caches are made on main by cache.yml, which a pull request or a tag can restore from)
           save-if: false
       - name: Test
-        run: cargo test --workspace
+        shell: pwsh
+        run: |
+          cargo test --workspace 2>&1 | Tee-Object -FilePath test.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Expose test diagnostics
+        if: failure()
+        shell: pwsh
+        run: |
+          $lines = Get-Content test.log | Select-Object -Last 20
+          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value ($lines -join "`n")
+          foreach ($line in $lines) {
+            $safe = $line.Replace('%', '%25').Replace("`r", '%0D').Replace("`n", '%0A')
+            Write-Output "::error title=Workspace test diagnostic::$safe"
+          }
 
   build:
     # The release build on a runner of its own, beside the tests: after them on the same runner it added ~20 minutes to every run
@@ -41,7 +54,20 @@ jobs:
           shared-key: release-x64
           save-if: false
       - name: Release build
-        run: cargo build --release -p rf-app -p rf-dialog
+        shell: pwsh
+        run: |
+          cargo build --release -p rf-app -p rf-dialog 2>&1 | Tee-Object -FilePath build.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Expose build diagnostics
+        if: failure()
+        shell: pwsh
+        run: |
+          $lines = Get-Content build.log | Select-Object -Last 20
+          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value ($lines -join "`n")
+          foreach ($line in $lines) {
+            $safe = $line.Replace('%', '%25').Replace("`r", '%0D').Replace("`n", '%0A')
+            Write-Output "::error title=Release build diagnostic::$safe"
+          }
       - uses: actions/upload-artifact@v4
         with:
           name: dashroot-windows-x64
@@ -65,7 +91,20 @@ jobs:
           shared-key: release-arm64
           save-if: false
       - name: Release build (ARM64)
-        run: cargo build --release --locked --target aarch64-pc-windows-msvc -p rf-app -p rf-dialog -p rf-shellguard -p rf-elevate -p rf-launcher
+        shell: pwsh
+        run: |
+          cargo build --release --locked --target aarch64-pc-windows-msvc -p rf-app -p rf-dialog -p rf-shellguard -p rf-elevate -p rf-launcher 2>&1 | Tee-Object -FilePath build-arm64.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Expose ARM64 build diagnostics
+        if: failure()
+        shell: pwsh
+        run: |
+          $lines = Get-Content build-arm64.log | Select-Object -Last 20
+          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value ($lines -join "`n")
+          foreach ($line in $lines) {
+            $safe = $line.Replace('%', '%25').Replace("`r", '%0D').Replace("`n", '%0A')
+            Write-Output "::error title=ARM64 build diagnostic::$safe"
+          }
       - uses: actions/upload-artifact@v4
         with:
           name: dashroot-arm64
