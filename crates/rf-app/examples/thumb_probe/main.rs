@@ -259,22 +259,22 @@ fn embedded(p: &std::path::Path, size: u32) -> bool {
     let mut head = vec![0u8; 256 * 1024];
     let Ok(got) = file.read(&mut head) else { return false };
     head.truncate(got);
-    // a camera JPEG's other pictures (Multi-Picture Format, APP2 "MPF "): usually a 1616x1080-ish preview after the main one
+    // a camera JPEG's other pictures (Multi-Picture Format, APP2 "MPF\0"): usually a 1616x1080-ish preview after the main one
     let mut mpf: Vec<(usize, usize)> = Vec::new();
     let (tiff_at, tiff): (usize, &[u8]) = if head.starts_with(&[0xFF, 0xD8]) {
-        // the EXIF block: APP1 "Exif  " then a TIFF header
+        // the EXIF block: APP1 "Exif\0\0" then a TIFF header
         let mut i = 2;
         let mut found = None;
         while i + 4 < head.len() && head[i] == 0xFF {
             let marker = head[i + 1];
             let len = u16::from_be_bytes([head[i + 2], head[i + 3]]) as usize;
-            if marker == 0xE2 && head.get(i + 4..i + 8) == Some(b"MPF ") {
+            if marker == 0xE2 && head.get(i + 4..i + 8) == Some(b"MPF\0") {
                 let base = i + 8;
                 if let Some(t) = head.get(base..(i + 2 + len).min(head.len())) {
                     mpf = mp_entries(t).into_iter().map(|(o, l)| (base + o, l)).collect();
                 }
             }
-            if marker == 0xE1 && found.is_none() && head.get(i + 4..i + 10) == Some(b"Exif  ") {
+            if marker == 0xE1 && found.is_none() && head.get(i + 4..i + 10) == Some(b"Exif\0\0") {
                 found = head.get(i + 10..(i + 2 + len).min(head.len())).map(|t| (i + 10, t));
             }
             if marker == 0xDA {

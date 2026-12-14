@@ -290,10 +290,10 @@ fn compile() {
         let t = Instant::now();
         let c0 = cpu_ms();
         total = 0;
-        for (entry, target) in [("VSMain ", "vs_5_0 "), ("PSCrop ", "ps_5_0 "), ("PSDown ", "ps_5_0 "), ("PSGlass ", "ps_5_0 ")] {
+        for (entry, target) in [("VSMain\0", "vs_5_0\0"), ("PSCrop\0", "ps_5_0\0"), ("PSDown\0", "ps_5_0\0"), ("PSGlass\0", "ps_5_0\0")] {
             let (mut blob, mut err): (Option<ID3DBlob>, Option<ID3DBlob>) = (None, None);
             let r = unsafe {
-                D3DCompile(src.as_ptr() as *const _, src.len(), PCSTR(b"glass.hlsl ".as_ptr()), None, None, PCSTR(entry.as_ptr()), PCSTR(target.as_ptr()), D3DCOMPILE_OPTIMIZATION_LEVEL3, 0, &mut blob, Some(&mut err))
+                D3DCompile(src.as_ptr() as *const _, src.len(), PCSTR(b"glass.hlsl\0".as_ptr()), None, None, PCSTR(entry.as_ptr()), PCSTR(target.as_ptr()), D3DCOMPILE_OPTIMIZATION_LEVEL3, 0, &mut blob, Some(&mut err))
             };
             assert!(r.is_ok(), "compile {entry}");
             total += unsafe { blob.unwrap().GetBufferSize() };
