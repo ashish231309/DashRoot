@@ -29,12 +29,18 @@ jobs:
         if: failure()
         shell: pwsh
         run: |
-          $lines = Get-Content test.log | Select-Object -Last 20
-          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value ($lines -join "`n")
-          foreach ($line in $lines) {
-            $safe = $line.Replace('%', '%25').Replace("`r", '%0D').Replace("`n", '%0A')
-            Write-Output "::error title=Workspace test diagnostic::$safe"
+          $all = Get-Content test.log
+          $lines = @()
+          for ($i = 0; $i -lt $all.Length; $i++) {
+            if ($all[$i] -match '(?i)error(\[[^]]+\])?:|could not compile') {
+              for ($j = [Math]::Max(0, $i - 3); $j -le [Math]::Min($all.Length - 1, $i + 5); $j++) { $lines += $all[$j] }
+            }
           }
+          $lines = $lines | Select-Object -Unique
+          $message = $lines -join "`n"
+          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value $message
+          $safe = $message.Replace('%', '%25').Replace("`r", '%0D').Replace("`n", '%0A')
+          Write-Output "::error title=Workspace compiler diagnostics::$safe"
 
   build:
     # The release build on a runner of its own, beside the tests: after them on the same runner it added ~20 minutes to every run
@@ -62,12 +68,18 @@ jobs:
         if: failure()
         shell: pwsh
         run: |
-          $lines = Get-Content build.log | Select-Object -Last 20
-          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value ($lines -join "`n")
-          foreach ($line in $lines) {
-            $safe = $line.Replace('%', '%25').Replace("`r", '%0D').Replace("`n", '%0A')
-            Write-Output "::error title=Release build diagnostic::$safe"
+          $all = Get-Content build.log
+          $lines = @()
+          for ($i = 0; $i -lt $all.Length; $i++) {
+            if ($all[$i] -match '(?i)error(\[[^]]+\])?:|could not compile') {
+              for ($j = [Math]::Max(0, $i - 3); $j -le [Math]::Min($all.Length - 1, $i + 5); $j++) { $lines += $all[$j] }
+            }
           }
+          $lines = $lines | Select-Object -Unique
+          $message = $lines -join "`n"
+          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value $message
+          $safe = $message.Replace('%', '%25').Replace("`r", '%0D').Replace("`n", '%0A')
+          Write-Output "::error title=Release compiler diagnostics::$safe"
       - uses: actions/upload-artifact@v4
         with:
           name: dashroot-windows-x64
@@ -99,12 +111,18 @@ jobs:
         if: failure()
         shell: pwsh
         run: |
-          $lines = Get-Content build-arm64.log | Select-Object -Last 20
-          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value ($lines -join "`n")
-          foreach ($line in $lines) {
-            $safe = $line.Replace('%', '%25').Replace("`r", '%0D').Replace("`n", '%0A')
-            Write-Output "::error title=ARM64 build diagnostic::$safe"
+          $all = Get-Content build-arm64.log
+          $lines = @()
+          for ($i = 0; $i -lt $all.Length; $i++) {
+            if ($all[$i] -match '(?i)error(\[[^]]+\])?:|could not compile') {
+              for ($j = [Math]::Max(0, $i - 3); $j -le [Math]::Min($all.Length - 1, $i + 5); $j++) { $lines += $all[$j] }
+            }
           }
+          $lines = $lines | Select-Object -Unique
+          $message = $lines -join "`n"
+          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value $message
+          $safe = $message.Replace('%', '%25').Replace("`r", '%0D').Replace("`n", '%0A')
+          Write-Output "::error title=ARM64 compiler diagnostics::$safe"
       - uses: actions/upload-artifact@v4
         with:
           name: dashroot-arm64
