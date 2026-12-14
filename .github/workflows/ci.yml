@@ -1,11 +1,13 @@
 name: CI
 
-# Not on every push to main: the work goes straight to main in many small commits a day, the whole workspace's tests are run on the
-# developer's PC before a push, and a run for each commit only sent mail. It runs for pull requests (contributors' changes) and
-# by hand (Actions > CI > Run workflow).
+# Run on pull requests and manual dispatches. The Arena feature branch also runs the same checks on each push so its Windows
+# executable can be built and attached as a downloadable workflow artifact without changing main's normal CI cadence.
 on:
   pull_request:
   workflow_dispatch:
+  push:
+    branches:
+      - arena/faa8bc61-dashroot
 
 jobs:
   test:
@@ -40,6 +42,14 @@ jobs:
           save-if: false
       - name: Release build
         run: cargo build --release -p rf-app -p rf-dialog
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dashroot-windows-x64
+          path: |
+            target/release/dashroot.exe
+            target/release/dashroot_dialog.dll
+            LICENSE
+          if-no-files-found: error
 
   build-arm64:
     # Windows on ARM: cross-compiled on the x64 runner, so it is built but not tested (the tests above cover the shared code).
